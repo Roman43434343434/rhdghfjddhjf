@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anon Kiber - Real Messenger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary-color: #0088cc;
+            --secondary-color: #f0f0f0;
+            --bg-color: #ffffff;
+            --sidebar-bg: #f8f9fa;
+            --text-primary: #333333;
+            --text-secondary: #707579;
+            --border-color: #e6e6e6;
+            --online-status: #00c853;
+            --message-out: #e3f2fd;
+            --message-in: #ffffff;
+            --error-color: #ff4444;
+            --success-color: #00c853;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .auth-container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 400px;
+            text-align: center;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .auth-tab.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: -2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .auth-btn:hover {
+            background: #0077b6;
+        }
+
+        .error-message {
+            color: var(--error-color);
+            font-size: 14px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .app-container {
+            width: 95vw;
+            height: 95vh;
+            background: var(--bg-color);
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: none;
+            overflow: hidden;
+        }
+
+        .app-container.active {
+            display: flex;
+        }
+
+        /* Стили чата остаются как в предыдущем примере */
+        .sidebar {
+            width: 360px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .user-info h3 {
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .user-info span {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .search-container {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 20px;
+            background: var(--bg-color);
+            font-size: 14px;
+        }
+
+        .online-users {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .online-users h3 {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .users-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .user-item:hover {
+            background: var(--secondary-color);
+        }
+
+        .user-item.active {
+            background: var(--message-out);
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #48cae4, #0077b6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            position: relative;
+        }
+
+        .online-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 8px;
+            height: 8px;
+            background: var(--online-status);
+            border: 2px solid var(--bg-color);
+            border-radius: 50%;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 16px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: var(--secondary-color);
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: var(--secondary-color);
+        }
+
+        .message {
+            max-width: 65%;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .message-out {
+            background: var(--message-out);
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-in {
+            background: var(--message-in);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-sender {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+            color: var(--primary-color);
+        }
+
+        .message-text {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .input-container {
+            padding: 20px 24px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .message-input-container {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .message-input {
+            flex: 1;
+            min-height: 44px;
+            max-height: 120px;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 22px;
+            resize: none;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            background: var(--primary-color);
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 1000;
+        }
+
+        .connected {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .disconnected {
+            background: var(--error-color);
+            color: white;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Экран авторизации -->
+    <div class="auth-container" id="authContainer">
+        <h1 style="margin-bottom: 30px; color: var(--primary-color);">Anon Kiber</h1>
+        
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="showTab('login')">Вход</button>
+            <button class="auth-tab" onclick="showTab('register')">Регистрация</button>
+        </div>
+
+        <div class="auth-form active" id="loginForm">
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="loginEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="loginPassword" placeholder="Ваш пароль">
+            </div>
+            <button class="auth-btn" onclick="login()">Войти</button>
+            <div class="error-message" id="loginError"></div>
+        </div>
+
+        <div class="auth-form" id="registerForm">
+            <div class="form-group">
+                <label>Имя пользователя:</label>
+                <input type="text" id="registerUsername" placeholder="Ваше имя">
+            </div>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="registerEmail" placeholder="your@email.com">
+            </div>
+            <div class="form-group">
+                <label>Пароль:</label>
+                <input type="password" id="registerPassword" placeholder="Придумайте пароль">
+            </div>
+            <button class="auth-btn" onclick="register()">Зарегистрироваться</button>
+            <div class="error-message" id="registerError"></div>
+        </div>
+    </div>
+
+    <!-- Основной интерфейс мессенджера -->
+    <div class="app-container" id="appContainer">
+        <div class="connection-status" id="connectionStatus"></div>
+        
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="user-profile">
+                    <div class="avatar" id="userAvatar">AK</div>
+                    <div class="user-info">
+                        <h3 id="userName">Пользователь</h3>
+                        <span id="userStatus">online</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <input type="text" class="search-box" placeholder="Поиск пользователей..." oninput="searchUsers(this.value)">
+            </div>
+
+            <div class="online-users">
+                <h3>Онлайн сейчас - <span id="onlineCount">0</span></h3>
+                <div class="users-list" id="usersList">
+                    <!-- Список пользователей будет здесь -->
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="chat-user">
+                    <div class="user-avatar">
+                        <div class="online-dot"></div>
+                    </div>
+                    <div>
+                        <div class="chat-name" id="currentChatUser">Выберите собеседника</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);" id="chatStatus">Начните общение</div>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <button class="icon-btn" title="Обновить список" onclick="loadOnlineUsers()">
+                        🔄
+                    </button>
+                    <button class="icon-btn" title="Выйти" onclick="logout()">
+                        🚪
+                    </button>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="message message-in">
+                    <div class="message-sender">Система</div>
+                    <div class="message-text">Добро пожаловать в Anon Kiber! Выберите пользователя из списка слева для начала общения.</div>
+                    <div class="message-time" id="currentTime"></div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <div class="message-input-container">
+                    <textarea class="message-input" placeholder="Введите сообщение..." id="messageInput" disabled></textarea>
+                    <button class="send-btn" onclick="sendMessage()" disabled id="sendBtn">
+                        ➤
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные
+        let currentUser = null;
+        let currentChat = null;
+        let socket = null;
+        let onlineUsers = new Map();
+        let messages = new Map();
+
+        // WebSocket сервер (используем бесплатный сервер)
+        const WS_SERVER = 'wss://websocket-echo.com/ws';
+
+        // Показ табов авторизации
+        function showTab(tabName) {
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabName + 'Form').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Генерация аватара
+        function generateAvatar(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        // Регистрация
+        function register() {
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const errorElement = document.getElementById('registerError');
+
+            if (!username || !email || !password) {
+                errorElement.textContent = 'Все поля обязательны для заполнения';
+                errorElement.style.display = 'block';
+                return;
+            }
+
+            // Сохраняем пользователя в localStorage
+            const users = JSON.parse(localStorage.getItem('anonkiber_users') || '{}');
+            
+            if (users[email]) {
+                errorElement.textContent = 'Пользователь с таким email уже существует';
+                errorElement.style.display = 'block';
+                return;
+            }
+
+            users[email] = {
+                username: username,
+                email: email,
+                password: password, // В реальном приложении нужно хэшировать!
+                avatar: generateAvatar(username),
+                registered: new Date().toISOString()
+            };
+
+            localStorage.setItem('anonkiber_users', JSON.stringify(users));
+            errorElement.style.display = 'none';
+            
+            // Автоматический вход после регистрации
+            loginUser(email, password);
+        }
+
+        // Вход
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            loginUser(email, password);
+        }
+
+        function loginUser(email, password) {
+            const errorElement = document.getElementById('loginError');
+            const users = JSON.parse(localStorage.getItem('anonkiber_users') || '{}');
+            const user = users[email];
+
+            if (!user || user.password !== password) {
+                errorElement.textContent = 'Неверный email или пароль';
+                errorElement.style.display = 'block';
+                return;
+            }
+
+            currentUser = user;
+            errorElement.style.display = 'none';
+            
+            // Сохраняем сессию
+            localStorage.setItem('anonkiber_current_user', JSON.stringify(user));
+            
+            // Показываем интерфейс мессенджера
+            document.getElementById('authContainer').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            
+            // Обновляем информацию пользователя
+            document.getElementById('userName').textContent = user.username;
+            document.getElementById('userAvatar').textContent = user.avatar;
+            
+            // Подключаемся к WebSocket
+            connectWebSocket();
+        }
+
+        // WebSocket соединение
+        function connectWebSocket() {
+            try {
+                socket = new WebSocket(WS_SERVER);
+                
+                socket.onopen = function() {
+                    updateConnectionStatus('connected', 'Подключено');
+                    // Отправляем информацию о пользователе
+                    if (currentUser) {
+                        const userInfo = {
+                            type: 'user_join',
+                            user: currentUser,
+                            timestamp: Date.now()
+                        };
+                        socket.send(JSON.stringify(userInfo));
+                    }
+                    loadOnlineUsers();
+                };
+
+                socket.onmessage = function(event) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        handleWebSocketMessage(data);
+                    } catch (e) {
+                        // Эхо-сервер возвращает просто текст
+                        if (event.data && event.data.includes('"type":"message"')) {
+                            const data = JSON.parse(event.data);
+                            handleWebSocketMessage(data);
+                        }
+                    }
+                };
+
+                socket.onclose = function() {
+                    updateConnectionStatus('disconnected', 'Отключено');
+                    // Пытаемся переподключиться через 5 секунд
+                    setTimeout(connectWebSocket, 5000);
+                };
+
+                socket.onerror = function(error) {
+                    updateConnectionStatus('disconnected', 'Ошибка подключения');
+                    console.error('WebSocket error:', error);
+                };
+
+            } catch (error) {
+                console.error('Failed to connect:', error);
+                updateConnectionStatus('disconnected', 'Ошибка подключения');
+            }
+        }
+
+        // Обработка сообщений WebSocket
+        function handleWebSocketMessage(data) {
+            switch (data.type) {
+                case 'user_join':
+                    addOnlineUser(data.user);
+                    break;
+                case 'user_leave':
+                    removeOnlineUser(data.userId);
+                    break;
+                case 'message':
+                    receiveMessage(data.message);
+                    break;
+                case 'users_list':
+                    updateUsersList(data.users);
+                    break;
+            }
+        }
+
+        // Обновление статуса подключения
+        function updateConnectionStatus(status, text) {
+            const statusElement = document.getElementById('connectionStatus');
+            statusElement.textContent = text;
+            statusElement.className = `connection-status ${status}`;
+        }
+
+        // Загрузка онлайн пользователей
+        function loadOnlineUsers() {
+            // В реальном приложении здесь бы был запрос к серверу
+            // Для демо используем localStorage для симуляции других пользователей
+            const allUsers = JSON.parse(localStorage.getItem('anonkiber_users') || '{}');
+            const onlineUsersList = Object.values(allUsers).filter(user => 
+                user.email !== currentUser.email
+            );
+            
+            updateUsersList(onlineUsersList);
+        }
+
+        // Обновление списка пользователей
+        function updateUsersList(users) {
+            onlineUsers.clear();
+            const usersList = document.getElementById('usersList');
+            usersList.innerHTML = '';
+
+            users.forEach(user => {
+                onlineUsers.set(user.email, user);
+                const userElement = document.createElement('div');
+                userElement.className = 'user-item';
+                userElement.onclick = () => selectUser(user);
+                userElement.innerHTML = `
+                    <div class="user-avatar">${user.avatar}<div class="online-dot"></div></div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 14px;">${user.username}</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">online</div>
+                    </div>
+                `;
+                usersList.appendChild(userElement);
+            });
+
+            document.getElementById('onlineCount').textContent = users.length;
+        }
+
+        // Добавление онлайн пользователя
+        function addOnlineUser(user) {
+            if (user.email !== currentUser.email) {
+                onlineUsers.set(user.email, user);
+                loadOnlineUsers(); // Перезагружаем список
+            }
+        }
+
+        // Удаление онлайн пользователя
+        function removeOnlineUser(userId) {
+            onlineUsers.delete(userId);
+            loadOnlineUsers(); // Перезагружаем список
+        }
+
+        // Выбор пользователя для чата
+        function selectUser(user) {
+            currentChat = user;
+            document.querySelectorAll('.user-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.getElementById('currentChatUser').textContent = user.username;
+            document.getElementById('chatStatus').textContent = 'online';
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+            
+            // Загружаем историю сообщений
+            loadChatHistory(user.email);
+        }
+
+        // Загрузка истории чата
+        function loadChatHistory(userId) {
+            const chatId = [currentUser.email, userId].sort().join('_');
+            const chatHistory = JSON.parse(localStorage.getItem(`chat_${chatId}`) || '[]');
+            const messagesContainer = document.getElementById('messagesContainer');
+            
+            messagesContainer.innerHTML = '';
+            
+            chatHistory.forEach(msg => {
+                displayMessage(msg);
+            });
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Отправка сообщения
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text || !currentChat) return;
+
+            const message = {
+                id: Date.now().toString(),
+                text: text,
+                sender: currentUser.email,
+                receiver: currentChat.email,
+                timestamp: new Date().toISOString(),
+                type: 'text'
+            };
+
+            // Сохраняем локально
+            saveMessage(message);
+            
+            // Отображаем сообщение
+            displayMessage({
+                ...message,
+                sender: currentUser,
+                isOwn: true
+            });
+
+            // Отправляем через WebSocket
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                const wsMessage = {
+                    type: 'message',
+                    message: message
+                };
+                socket.send(JSON.stringify(wsMessage));
+            }
+
+            input.value = '';
+        }
+
+        // Сохранение сообщения
+        function saveMessage(message) {
+            const chatId = [message.sender, message.receiver].sort().join('_');
+            const chatHistory = JSON.parse(localStorage.getItem(`chat_${chatId}`) || '[]');
+            chatHistory.push(message);
+            localStorage.setItem(`chat_${chatId}`, JSON.stringify(chatHistory));
+        }
+
+        // Получение сообщения
+        function receiveMessage(message) {
+            if (message.receiver === currentUser.email || message.sender === currentUser.email) {
+                const isOwn = message.sender === currentUser.email;
+                const sender = isOwn ? currentUser : onlineUsers.get(message.sender);
+                
+                if (sender) {
+                    displayMessage({
+                        ...message,
+                        sender: sender,
+                        isOwn: isOwn
+                    });
+                    
+                    // Если чат открыт с этим пользователем, сохраняем сообщение
+                    if (currentChat && (message.sender === currentChat.email || isOwn)) {
+                        saveMessage(message);
+                    }
+                }
+            }
+        }
+
+        // Отображение сообщения
+        function displayMessage(messageData) {
+            const messagesContainer = document.getElementById('messagesContainer');
+            const time = new Date(messageData.timestamp).toLocaleTimeString('ru-RU', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${messageData.isOwn ? 'message-out' : 'message-in'}`;
+            
+            if (!messageData.isOwn) {
+                messageElement.innerHTML = `
+                    <div class="message-sender">${messageData.sender.username}</div>
+                    <div class="message-text">${messageData.text}</div>
+                    <div class="message-time">${time}</div>
+                `;
+            } else {
+                messageElement.innerHTML = `
+                    <div class="message-text">${messageData.text}</div>
+                    <div class="message-time">${time} ✓✓</div>
+                `;
+            }
+
+            messagesContainer.appendChild(messageElement);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Поиск пользователей
+        function searchUsers(query) {
+            const users = Array.from(onlineUsers.values());
+            const filteredUsers = users.filter(user => 
+                user.username.toLowerCase().includes(query.toLowerCase())
+            );
+            updateUsersList(filteredUsers);
+        }
+
+        // Выход
+        function logout() {
+            if (socket) {
+                socket.close();
+            }
+            localStorage.removeItem('anonkiber_current_user');
+            location.reload();
+        }
+
+        // Инициализация при загрузке
+        window.onload = function() {
+            // Проверяем, есть ли активная сессия
+            const savedUser = localStorage.getItem('anonkiber_current_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('userName').textContent = currentUser.username;
+                document.getElementById('userAvatar').textContent = currentUser.avatar;
+                connectWebSocket();
+            }
+
+            // Обновляем текущее время
+            document.getElementById('currentTime').textContent = 
+                new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+
+            // Обработка Enter для отправки сообщения
+            document.getElementById('messageInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
