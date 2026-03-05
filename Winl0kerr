@@ -1,0 +1,162 @@
+import tkinter as tk
+import random
+import os
+from datetime import datetime, timedelta
+
+EXIT_CODE = "28271488_weqrytbySw1ppiks"
+DURATION = timedelta(hours=23, minutes=59, seconds=59)
+SAVE_FILE = "deadline.txt"
+
+
+class MatrixRain:
+    def __init__(self, canvas, width, height):
+        self.canvas = canvas
+        self.width = width
+        self.height = height
+        self.columns = width // 20
+        self.drops = [random.randint(0, height) for _ in range(self.columns)]
+        self.animate()
+
+    def animate(self):
+        self.canvas.delete("matrix")
+        for i in range(len(self.drops)):
+            x = i * 20
+            y = self.drops[i]
+            char = random.choice("01ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+            self.canvas.create_text(
+                x, y,
+                text=char,
+                fill="lime",
+                font=("Courier", 16),
+                tags="matrix"
+            )
+            self.drops[i] += 20
+            if self.drops[i] > self.height and random.random() > 0.95:
+                self.drops[i] = 0
+        self.canvas.after(50, self.animate)
+
+
+class PrankLocker:
+    def __init__(self, root):
+        self.root = root
+        self.root.attributes("-fullscreen", True)
+        self.root.attributes("-topmost", True)
+        
+        self.root.overrideredirect(True)
+        self.root.bind("<Alt-F4>", lambda e: "break")
+        self.root.bind("<Control-q>", lambda e: "break")
+        self.root.bind("<Control-w>", lambda e: "break")
+        self.root.bind("<Escape>", lambda e: "break")
+        
+        self.root.configure(bg="black")
+
+        self.width = root.winfo_screenwidth()
+        self.height = root.winfo_screenheight()
+
+        self.canvas = tk.Canvas(root, bg="black", highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+
+        self.matrix = MatrixRain(self.canvas, self.width, self.height)
+        self.deadline = self.load_or_create_deadline()
+
+        self.frame = tk.Frame(self.canvas, bg="black")
+        self.canvas.create_window(self.width//2, self.height//2, window=self.frame)
+
+        self.main_label = tk.Label(
+            self.frame,
+            text="⚠ SYSTEM COMPROMISED ⚠",
+            fg="lime",
+            bg="black",
+            font=("Courier", 36, "bold")
+        )
+        self.main_label.pack(pady=15)
+
+        self.timer_label = tk.Label(
+            self.frame,
+            fg="red",
+            bg="black",
+            font=("Courier", 24)
+        )
+        self.timer_label.pack(pady=10)
+
+        self.progress = 0
+        self.progress_label = tk.Label(
+            self.frame,
+            text="Encrypting files: 0%",
+            fg="lime",
+            bg="black",
+            font=("Courier", 20)
+        )
+        self.progress_label.pack(pady=10)
+
+        self.entry = tk.Entry(self.frame, font=("Courier", 22), justify="center")
+        self.entry.pack(pady=10)
+        self.entry.bind("<Return>", self.check_code)
+        self.entry.focus_set()
+
+        self.message = tk.Label(
+            self.frame,
+            text="Enter decryption key:",
+            fg="lime",
+            bg="black",
+            font=("Courier", 16)
+        )
+        self.message.pack()
+
+        
+        self.root.protocol("WM_DELETE_WINDOW", lambda: None)
+
+        self.update_timer()
+        self.update_progress()
+
+    def load_or_create_deadline(self):
+        if os.path.exists(SAVE_FILE):
+            with open(SAVE_FILE, "r") as f:
+                return datetime.fromtimestamp(float(f.read()))
+        else:
+            deadline = datetime.now() + DURATION
+            with open(SAVE_FILE, "w") as f:
+                f.write(str(deadline.timestamp()))
+            return deadline
+
+    def format_time(self, seconds):
+        h = seconds // 3600
+        m = (seconds % 3600) // 60
+        s = seconds % 60
+        return f"{h:02}:{m:02}:{s:02}"
+
+    def update_timer(self):
+        remaining = int((self.deadline - datetime.now()).total_seconds())
+        if remaining > 0:
+            self.timer_label.config(
+                text=f"Time remaining: {self.format_time(remaining)}"
+            )
+            self.root.after(1000, self.update_timer)
+        else:
+            self.timer_label.config(text="FILES DELETED (Бро это пранк)")
+
+    def update_progress(self):
+        if self.progress < 100:
+            self.progress += random.randint(1, 3)
+            if self.progress > 100:
+                self.progress = 100
+            self.progress_label.config(
+                text=f"Encrypting files: {self.progress}%"
+            )
+            self.root.after(200, self.update_progress)
+
+    def check_code(self, event=None):
+        if self.entry.get() == EXIT_CODE:
+            if os.path.exists(SAVE_FILE):
+                os.remove(SAVE_FILE)
+            self.root.destroy()
+        else:
+            self.entry.delete(0, tk.END)
+            self.message.config(text="ACCESS DENIED")
+            # Добавим небольшую паузу перед сбросом сообщения
+            self.root.after(1500, lambda: self.message.config(text="Enter decryption key:"))
+
+
+root = tk.Tk()
+app = PrankLocker(root)
+root.mainloop()
